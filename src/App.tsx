@@ -756,6 +756,8 @@ export default function App() {
   const visNodesRef = useRef<DataSet<VisNode> | null>(null);
   const visEdgesRef = useRef<DataSet<VisEdge> | null>(null);
   const positionsRef = useRef<Record<string, { x: number; y: number }> | null>(null);
+  const defaultPositionsRef = useRef<Record<string, { x: number; y: number }> | null>(null);
+  const suppressPersistPositionsRef = useRef(false);
 
   const [guideOpen, setGuideOpen] = useState(false);
 
@@ -1056,6 +1058,17 @@ export default function App() {
 
     // Start from canonical fixed positions, but overlay any live dragged positions we saved
     const fixedPositions = computeFixedHexPositions(nodes);
+
+    // ✅ capture “page-load defaults” once
+    if (!defaultPositionsRef.current) {
+      defaultPositionsRef.current = { ...fixedPositions };
+    }
+
+    // ✅ if we have no saved positions yet, start from defaults
+    if (!positionsRef.current) {
+      positionsRef.current = { ...fixedPositions };
+    }
+
     const positions: Record<string, { x: number; y: number }> = {
       ...fixedPositions,
       ...(positionsRef.current ?? {}),
@@ -1209,7 +1222,7 @@ export default function App() {
     const lastEvtRef = { current: null as null | { evt: any; text: string; kind: "node" | "edge" } };
 
     // controls (tune these)
-    const SHOW_DELAY_MS = 180; // intentional delay before appearing
+    const SHOW_DELAY_MS = 200; // intentional delay before appearing
     const HIDE_DELAY_MS = 20;  // small grace period to reduce flicker
 
     // placement tuning
@@ -1351,6 +1364,7 @@ export default function App() {
     const scheduleShow = (evt: any, text: string, kind: "node" | "edge") => {
       if (!text) return;
 
+      // cancel pending hide (switching hoverables shouldn’t “blink”)
       if (hideTimerRef.current) {
         clearTimeout(hideTimerRef.current);
         hideTimerRef.current = null;
@@ -1358,6 +1372,18 @@ export default function App() {
 
       lastEvtRef.current = { evt, text, kind };
 
+      // ✅ If a tooltip is already visible, switching hoverables is instant.
+      // This gives you the “no extra 200ms while moving between hoverable areas” behavior.
+      if (tipElRef.current) {
+        if (showTimerRef.current) {
+          clearTimeout(showTimerRef.current);
+          showTimerRef.current = null;
+        }
+        showTipNow(evt, text);
+        return;
+      }
+
+      // Otherwise apply hover intent delay
       if (showTimerRef.current) clearTimeout(showTimerRef.current);
       showTimerRef.current = setTimeout(() => {
         showTimerRef.current = null;
@@ -1418,6 +1444,11 @@ export default function App() {
 
     networkRef.current = net;
 
+    // ✅ allow future rebuilds to persist positions normally
+    requestAnimationFrame(() => {
+      suppressPersistPositionsRef.current = false;
+    });
+
     // IMPORTANT: vis-network can mutate node color objects on init.
     // Restore palette exactly like Clear Filters does.
     requestAnimationFrame(() => {
@@ -1448,17 +1479,20 @@ export default function App() {
       tooltipClearTimersRef.current = null;
 
       // ✅ Persist current (possibly dragged) node positions so rebuilds don't snap back
-      try {
-        const ids = visNodes.getIds() as (string | number)[];
-        const posMap = net.getPositions(ids as any);
+      // Unless we are intentionally resetting to defaults (Start/Cancel lifecycle).
+      if (!suppressPersistPositionsRef.current) {
+        try {
+          const ids = visNodes.getIds() as (string | number)[];
+          const posMap = net.getPositions(ids as any);
 
-        const next: Record<string, { x: number; y: number }> = { ...(positionsRef.current ?? {}) };
-        for (const id of ids) {
-          const p = posMap[String(id)];
-          if (p) next[String(id)] = { x: p.x, y: p.y };
-        }
-        positionsRef.current = next;
-      } catch {}
+          const next: Record<string, { x: number; y: number }> = { ...(positionsRef.current ?? {}) };
+          for (const id of ids) {
+            const p = posMap[String(id)];
+            if (p) next[String(id)] = { x: p.x, y: p.y };
+          }
+          positionsRef.current = next;
+        } catch {}
+      }
 
       net.destroy();
       containerEl?.removeEventListener("mouseleave", onLeaveContainer);
@@ -2117,6 +2151,15 @@ export default function App() {
   // LIFECYCLE HELPERS
   // -----------------------------
   function startLifecycleCreate() {
+    // ✅ prevent the outgoing network cleanup from re-saving the current positions
+    // (cleanup runs during the same transition and otherwise overwrites our reset)
+    suppressPersistPositionsRef.current = true;
+
+    // ✅ reset to page-load defaults
+    if (defaultPositionsRef.current) {
+      positionsRef.current = { ...defaultPositionsRef.current };
+    }
+
     setLifecycleMode("create");
     setTitle("");
     setDescription("");
@@ -2266,6 +2309,12 @@ export default function App() {
   }
 
   function resetLifecycle() {
+    suppressPersistPositionsRef.current = true;
+
+    if (defaultPositionsRef.current) {
+      positionsRef.current = { ...defaultPositionsRef.current };
+    }
+
     setLifecycleMode("none");
     setTitle("");
     setDescription("");
@@ -2656,7 +2705,7 @@ export default function App() {
 
                                 <div
                                   className="space-y-2 max-h-[45vh] overflow-y-auto pr-3 overscroll-contain will-change-scroll [transform:translateZ(0)]"
-                                  style={{ contain: "layout paint size", minHeight: 160 }}
+                                  style={{ contain: "layout paint size", minHeight: 240 }}
                                 >
                                   <div
                                     className={
