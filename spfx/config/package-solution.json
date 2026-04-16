@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "lifecycle-builder-client-side-solution",
+    "id": "6bec1a5c-5889-420d-82cb-7e4ab2bff740",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "developer": {
+      "name": "",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.22.2"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "lifecycle-builder description"
+      },
+      "longDescription": {
+        "default": "lifecycle-builder description"
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "lifecycle-builder Feature",
+        "description": "The feature that activates elements of the lifecycle-builder solution.",
+        "id": "c23df56a-a850-46ad-9683-a7ab490b591c",
+        "version": "1.0.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/lifecycle-builder.sppkg"
+  }
+}

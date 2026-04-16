@@ -1,0 +1,19 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "useGulp": false,
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.22.2",
+    "sdksVersions": {},
+    "version": "1.22.2",
+    "libraryName": "lifecycle-builder",
+    "libraryId": "6bec1a5c-5889-420d-82cb-7e4ab2bff740",
+    "environment": "spo",
+    "packageManager": "npm",
+    "solutionName": "lifecycle-builder",
+    "solutionShortDescription": "lifecycle-builder description",
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "componentType": "webpart"
+  }
+}
